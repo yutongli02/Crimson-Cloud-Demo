@@ -12,26 +12,28 @@ C++17 · HTTP / TCP · gRPC · Primary-backup replication · WAL · Docker
 
 </div>
 
-## The project
+## Overview
 
-Crimson Cloud combines browser-based file storage with a custom distributed key-value backend. A round-robin gateway redirects clients across three frontends; shared KV-backed sessions let those frontends handle authenticated requests without keeping session identity in one process. Six storage processes form two replica groups, each with a primary and two backups.
+Crimson Cloud is a C++17 distributed file-storage project with a browser-based drive. It combines three HTTP frontends, a coordinator, and six storage processes organized into two primary-backup replica groups.
 
-The full project includes file management and an admin console for observing node state, inspecting data, and exercising failure scenarios. It also retains webmail/SMTP code; email is outside the current hosted demo and validation scope. Write-ahead logging and periodic checkpoints support recovery after process crashes.
+The project explores request routing, shared authentication state, data partitioning, replication, and recovery after process crashes. An admin console in the full local system supports node inspection, data inspection, and controlled fault experiments.
 
-## Live file demo
+## Try the demo
 
-A hosted, interactive file demo is now available through a link shared directly by the owner. Its URL is intentionally omitted from this public repository.
+The interactive online demo is available through a link shared directly by the owner. The address is omitted here to keep the portfolio shared by direct link.
 
-Visitors can upload and download real files, create folders, browse their own temporary space, and delete files or folders. The demo uses the project's actual C++ HTTP frontends and replicated KV backend. Files are not simulated or stored only in the browser. A small HTTP gateway provides temporary guest sessions and enforces demo limits.
+1. Start a guest session — no account or password needed.
+2. Upload a small file, or choose **Try a sample file**.
+3. Create a folder and browse your files.
+4. Download a file to verify its contents, then delete it when finished.
 
-Verified against the deployed service: browser upload/download byte equality, a 1.5 MiB binary file round trip through the website, guest isolation, folder deletion, and quota enforcement.
+File bytes pass through the actual C++ frontends and replicated KV backend. A small gateway provides temporary guest sessions and enforces limits. A separate architecture walkthrough illustrates routing and failure handling; it is not a live cluster monitor.
 
-- **Limits:** 2 MiB per file, 8 MiB per guest, and a one-hour guest session.
-- **Temporary storage:** files can disappear earlier when the free service sleeps, restarts, or redeploys. This is not permanent file storage.
-- **Hosting:** all cluster processes share one free demo container. This deployment does not demonstrate multi-host resilience, and the 400-connection results below are separate local measurements.
-- **Public operations:** file management only. The original admin controls, fault injection, and email endpoints are not exposed through this demo gateway.
+**Free demo limits:** 2 MiB per file, 8 MiB per visitor, and a one-hour session. Storage is temporary and can disappear earlier after a host sleep, restart, or deployment. All service processes share one container. Public visitors cannot access admin, fault-injection, or email endpoints.
 
-## What the project demonstrates
+**Online validation:** browser upload/download byte equality; a 1.5 MiB binary round trip through the website; independent guest spaces; folder deletion; quota enforcement.
+
+## How it works
 
 File upload and download are the user-facing application. The systems work underneath includes:
 
@@ -46,7 +48,7 @@ File upload and download are the user-facing application. The systems work under
 
 The live file demo demonstrates the real data path. The architecture simulation explains that path and illustrates failure handling; its animations are not live cluster telemetry. The recorded tests provide separate performance and recovery evidence.
 
-## Demo walkthrough
+## Architecture walkthrough
 
 The images below show an **interactive architecture simulation**, created to explain the real system. They are not screenshots of a live cluster monitor. The measurements in the next section were recorded separately against the actual C++ implementation.
 
@@ -60,7 +62,7 @@ The images below show an **interactive architecture simulation**, created to exp
 
 ![Illustrated primary failure and replacement](failure-demo.jpg)
 
-## Recorded results
+## Performance & recovery
 
 Recorded **December 2, 2026**, using 400 warmed persistent connections, one outstanding request per connection, and no application retries. Both tests used 1 KiB values and ran for 60 seconds. HTTP response bodies were compared byte for byte.
 
@@ -81,7 +83,7 @@ These finite-duration local tests establish the measured behavior in this enviro
 
 A separate process-crash experiment recorded **3.86 seconds** from killing the primary to a successful new write. Restart/recovery checks also verified stored data.
 
-## Design tradeoffs
+## Engineering tradeoffs
 
 - A redirect gateway keeps the data path direct, but is different from a reverse proxy forwarding every request.
 - Shared sessions allow frontend substitution; this does not make the storage layer stateless.
