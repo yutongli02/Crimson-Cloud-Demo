@@ -16,7 +16,35 @@ C++17 · HTTP / TCP · gRPC · Primary-backup replication · WAL · Docker
 
 Crimson Cloud combines browser-based file storage with a custom distributed key-value backend. A round-robin gateway redirects clients across three frontends; shared KV-backed sessions let those frontends handle authenticated requests without keeping session identity in one process. Six storage processes form two replica groups, each with a primary and two backups.
 
-The system includes file management, a webmail interface, and an admin console for observing node state, inspecting data, and exercising failure scenarios. Write-ahead logging and periodic checkpoints support recovery after process crashes.
+The full project includes file management and an admin console for observing node state, inspecting data, and exercising failure scenarios. It also retains webmail/SMTP code; email is outside the current hosted demo and validation scope. Write-ahead logging and periodic checkpoints support recovery after process crashes.
+
+## Live file demo
+
+A hosted, interactive file demo is now available through a link shared directly by the owner. Its URL is intentionally omitted from this public repository.
+
+Visitors can upload and download real files, create folders, browse their own temporary space, and delete files or folders. The demo uses the project's actual C++ HTTP frontends and replicated KV backend. Files are not simulated or stored only in the browser. A small HTTP gateway provides temporary guest sessions and enforces demo limits.
+
+Verified against the deployed service: browser upload/download byte equality, a 1.5 MiB binary file round trip through the website, guest isolation, folder deletion, and quota enforcement.
+
+- **Limits:** 2 MiB per file, 8 MiB per guest, and a one-hour guest session.
+- **Temporary storage:** files can disappear earlier when the free service sleeps, restarts, or redeploys. This is not permanent file storage.
+- **Hosting:** all cluster processes share one free demo container. This deployment does not demonstrate multi-host resilience, and the 400-connection results below are separate local measurements.
+- **Public operations:** file management only. The original admin controls, fault injection, and email endpoints are not exposed through this demo gateway.
+
+## What the project demonstrates
+
+File upload and download are the user-facing application. The systems work underneath includes:
+
+| Component | Purpose |
+| --- | --- |
+| Round-robin redirect gateway | Distribute new requests across three HTTP frontends. |
+| Shared KV-backed sessions | Let another frontend recognize the same authenticated session. |
+| Tablet routing and coordinator | Map a row key to its storage group and locate the current primary. |
+| Primary-backup replication | Maintain copies of stored data across storage processes. |
+| Write-ahead log and checkpoints | Recover stored state after a process crash when its data files remain available. |
+| Admin console | Inspect nodes and data, and exercise controlled process failures in the full local system. |
+
+The live file demo demonstrates the real data path. The architecture simulation explains that path and illustrates failure handling; its animations are not live cluster telemetry. The recorded tests provide separate performance and recovery evidence.
 
 ## Demo walkthrough
 
